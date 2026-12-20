@@ -183,7 +183,7 @@ jobs:
       - name: Force arm64 Dart SDK + engine
         if: ${{ matrix.job.arch == 'aarch64' }}
         run: |
-          $flutterRoot = "${{ steps.flutter.outputs['CACHE-PATH'] }}"
+         $flutterRoot = $env:FLUTTER_ROOT
           Write-Host "PROCESSOR_ARCHITECTURE=$env:PROCESSOR_ARCHITECTURE"
           Write-Host "Flutter root: $flutterRoot"
           Remove-Item -Force "$flutterRoot\bin\cache\engine-dart-sdk.stamp" -ErrorAction SilentlyContinue
@@ -206,7 +206,7 @@ jobs:
       - name: Replace engine with rustdesk custom flutter engine
         shell: pwsh
         run: |
-          $flutterRoot = "${{ steps.flutter.outputs['CACHE-PATH'] }}"
+         $flutterRoot = $env:FLUTTER_ROOT
           if (-not (Test-Path $flutterRoot)) {
             $flutterRoot = "C:\hostedtoolcache\windows\flutter\stable-${{ env.FLUTTER_VERSION }}-x64"
           }
