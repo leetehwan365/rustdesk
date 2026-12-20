@@ -1,0 +1,73 @@
+name: Build Windows Invisible
+
+on:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: windows-2022
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+
+      - name: Setup Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          flutter-version: '3.24.5'
+          architecture: x64
+
+      - name: Locate and Replace Engine
+        shell: pwsh
+        run: |
+          $flutterCmd = (Get-Command flutter).Source
+          $flutterBin = Split-Path $flutterCmd -Parent
+          $flutterRoot = Split-Path $flutterBin -Parent
+          Write-Host "Flutter Root: $flutterRoot"
+          echo "$flutterBin" | Out-File -FilePath $env:GITHUB_PATH -Encoding utf8 -Append
+          Invoke-WebRequest -Uri https://github.com/rustdesk/engine/releases/download/main/windows-x64-release.zip -OutFile windows-x64-release.zip
+          Expand-Archive -Path windows-x64-release.zip -DestinationPath windows-x64-release
+          New-Item -ItemType Directory -Force -Path "$flutterRoot\bin\cache\artifacts\engine\windows-x64-release" | Out-Null
+          Copy-Item -Path "windows-x64-release\*" -Destination "$flutterRoot\bin\cache\artifacts\engine\windows-x64-release\" -Recurse -Force
+          & "$flutterBin\flutter.bat" doctor -v
+          & "$flutterBin\flutter.bat" precache --windows
+
+      - name: Install Rust
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          toolchain: '1.75'
+          targets: x86_64-pc-windows-msvc
+
+      - name: Install vcpkg deps
+        shell: pwsh
+        env:
+          VCPKG_DEFAULT_HOST_TRIPLET: x64-windows-static
+        run: |
+          git clone https://github.com/microsoft/vcpkg.git C:\vcpkg
+          cd C:\vcpkg
+          .\bootstrap-vcpkg.bat
+          .\vcpkg install --triplet x64-windows-static
+
+      - name: Build RustDesk Invisible
+        shell: pwsh
+        run: |
+          $env:VCPKG_ROOT = "C:\vcpkg"
+          python .\build.py --portable --hwcodec --flutter --skip-portable-pack --vram --ui-invisible
+          mv ./flutter/build/windows/x64/runner/Release ./rustdesk
+
+      - name: Pack EXE
+        shell: bash
+        run: |
+          pushd ./libs/portable
+          pip install -r requirements.txt
+          python ./generate.py -f ../../rustdesk/ -o . -e ../../rustdesk/rustdesk.exe
+          popd
+          mkdir -p ./out
+          mv ./target/release/rustdesk-portable-packer.exe ./out/rustdesk-ui-invisible.exe
+
+      - name: Upload
+        uses: actions/upload-artifact@v4
+        with:
+          name: rustdesk-ui-invisible
+          path: ./out/rustdesk-ui-invisible.exe
