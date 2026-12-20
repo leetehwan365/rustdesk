@@ -207,7 +207,9 @@ jobs:
         shell: pwsh
         run: |
          $flutterRoot = $env:FLUTTER_ROOT
-          if (-not (Test-Path $flutterRoot)) {
+          if (-not (Test-Path "$flutterRoot\bin\flutter.bat")) {
+  throw "Flutter SDK not found at $flutterRoot"
+}
             $flutterRoot = "C:\hostedtoolcache\windows\flutter\stable-${{ env.FLUTTER_VERSION }}-x64"
           }
           $flutterBin = "$flutterRoot\bin"
