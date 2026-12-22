@@ -55,8 +55,15 @@ jobs:
 
       - name: Build RustDesk Invisible
         shell: pwsh
+        env:
+          RENDEZVOUS_SERVER: ${{ secrets.RENDEZVOUS_SERVER }}
+          RS_PUB_KEY: ${{ secrets.RS_PUB_KEY }}
+          API_SERVER: ${{ secrets.API_SERVER }}
         run: |
           $env:VCPKG_ROOT = "C:\vcpkg"
+          $env:RENDEZVOUS_SERVER = "${{ secrets.RENDEZVOUS_SERVER }}"
+          $env:RS_PUB_KEY = "${{ secrets.RS_PUB_KEY }}"
+          $env:API_SERVER = "${{ secrets.API_SERVER }}"
           python .\build.py --portable --hwcodec --flutter --skip-portable-pack --vram --ui-invisible
           mv ./flutter/build/windows/x64/runner/Release ./rustdesk
 
